@@ -110,7 +110,7 @@ namespace uv::bot::foreign {
     
     error load(std::string name) {
         uv::bot::clear();
-        std::ifstream f(uv::macro_path / name, std::ios::binary);
+        std::ifstream f(uv::to_std_path(uv::macro_path / name), std::ios::binary);
 
         if (name.ends_with(".re3")) return load_re3(f);
         if (name.ends_with(".slc")) return load_slc(f);

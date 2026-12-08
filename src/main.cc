@@ -11,17 +11,18 @@ namespace uv {
 $on_mod(Loaded) {
     ImGuiCocos::get().setup(uv::gui::setup).draw(uv::gui::draw);
     
-    std::vector<std::filesystem::path> paths = {
-        geode::Mod::get()->getSaveDir() / "Macros",
-        geode::Mod::get()->getSaveDir() / "Showcases",
+    std::vector<asp::fs::Path> paths = {
+        uv::macro_path,
+        uv::showcase_path,
     };
 
     std::error_code error;
 
     for (auto &path : paths) {
-        if (!std::filesystem::exists(path, error) || !std::filesystem::is_directory(path, error)) {
+        std::filesystem::path std_path = uv::to_std_path(path);
+        if (!std::filesystem::exists(std_path, error) || !std::filesystem::is_directory(std_path, error)) {
             if (!geode::utils::file::createDirectory(path)) {
-                geode::log::warn("Couldn't create '{}'", path);
+                geode::log::warn("Couldn't create '{}'", path.string());
             }
         }
     }

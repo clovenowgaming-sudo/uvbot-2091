@@ -1,12 +1,26 @@
 #pragma once
 
 #include <chrono>
+#include <map>
+#include <unordered_map>
+#include <unordered_set>
+#include <vector>
+#include <string>
 
 #include <Geode/Geode.hpp>
 
 namespace uv {
-    const std::filesystem::path macro_path = geode::Mod::get()->getSaveDir() / "Macros";
-    const std::filesystem::path showcase_path = geode::Mod::get()->getSaveDir() / "Showcases";
+    // Geode v6 switched internal path handling to asp::fs::Path instead of
+    // std::filesystem::path, so these need to match that type now.
+    const asp::fs::Path macro_path = geode::Mod::get()->getSaveDir() / "Macros";
+    const asp::fs::Path showcase_path = geode::Mod::get()->getSaveDir() / "Showcases";
+
+    // Converts an asp::fs::Path to a std::filesystem::path, for the few places
+    // that still need std::ifstream/ofstream or std::filesystem::* APIs.
+    inline std::filesystem::path to_std_path(asp::fs::Path const &p) {
+        return std::filesystem::path(p.string());
+    }
+
     extern std::vector<std::string> installed_conflict_mods;
     
     namespace gui {
@@ -191,8 +205,8 @@ namespace uv {
             bool m_slopeFlipGravityRelated;
             cocos2d::CCArray* m_particleSystems;
             float m_slopeAngleRadians;
-            gd::unordered_map<int, GJPointDouble> m_rotateObjectsRelated;
-            gd::unordered_map<int, GameObject*> m_maybeRotatedObjectsMap;
+            std::unordered_map<int, GJPointDouble> m_rotateObjectsRelated;
+            std::unordered_map<int, GameObject*> m_maybeRotatedObjectsMap;
             float m_rotationSpeed;
             float m_rotateSpeed;
             bool m_isRotating;
@@ -249,7 +263,7 @@ namespace uv {
             double m_accelerationOrSpeed;
             double m_snapDistance;
             bool m_ringJumpRelated;
-            gd::unordered_set<int> m_ringRelatedSet;
+            std::unordered_set<int> m_ringRelatedSet;
             GameObject* m_objectSnappedTo;
             CheckpointObject* m_pendingCheckpoint;
             int m_onFlyCheckpointTries;
@@ -347,7 +361,7 @@ namespace uv {
             bool m_controlsDisabled;
             cocos2d::CCPoint m_lastGroundedPos;
             cocos2d::CCArray* m_touchingRings;
-            gd::unordered_set<int> m_touchedRings;
+            std::unordered_set<int> m_touchedRings;
             GameObject* m_lastActivatedPortal;
             bool m_hasEverJumped;
             bool m_hasEverHitRing;
@@ -365,7 +379,7 @@ namespace uv {
             bool m_swapColors;
             bool m_switchDashFireColor;
             int m_followRelated;
-            gd::vector<float> m_playerFollowFloats;
+            std::vector<float> m_playerFollowFloats;
             float m_unk838;
             int m_stateOnGround;
             unsigned char m_stateUnk;
@@ -408,13 +422,13 @@ namespace uv {
             int m_stateForce;
             cocos2d::CCPoint m_stateForceVector;
             bool m_affectedByForces;
-            gd::map<int, bool> m_jumpPadRelated;
+            std::map<int, bool> m_jumpPadRelated;
             float m_somethingPlayerSpeedTime;
             float m_playerSpeedAC;
             bool m_fixRobotJump;
-            gd::map<int, bool> m_holdingButtons;
+            std::map<int, bool> m_holdingButtons;
             bool m_inputsLocked;
-            gd::string m_currentRobotAnimation;
+            std::string m_currentRobotAnimation;
             bool m_gv0123;
             int m_iconRequestID;
             cocos2d::CCSpriteBatchNode* m_robotBatchNode;

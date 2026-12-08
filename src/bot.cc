@@ -154,7 +154,7 @@ namespace uv::bot {
     }
     
     void save(std::string name) {
-        std::ofstream file(uv::macro_path / (name + ".uv"), std::ios::binary);
+        std::ofstream file(uv::to_std_path(uv::macro_path / (name + ".uv")), std::ios::binary);
 
         file.write(reinterpret_cast<const char*>("UVBOT"), 5);
         file.write(reinterpret_cast<const char*>(&macro_version), 1);
@@ -196,7 +196,7 @@ namespace uv::bot {
     void load(std::string name) {
         clear();
         
-        std::ifstream file(uv::macro_path / (name + ".uv"), std::ios::binary);
+        std::ifstream file(uv::to_std_path(uv::macro_path / (name + ".uv")), std::ios::binary);
 
         char magic[5];
         file.read(reinterpret_cast<char*>(magic), 5);
@@ -280,13 +280,15 @@ class $modify(GJBaseGameLayer) {
         if (uv::bot::button(down, button, isPlayer1)) GJBaseGameLayer::handleButton(down, button, isPlayer1);
     }
 
-    void processCommands(float dt) {
+    void processCommands(float dt, bool isHalfTick, bool isLastTick) {
         if (!PlayLayer::get()) {
-            GJBaseGameLayer::processCommands(dt);
+            GJBaseGameLayer::processCommands(dt, isHalfTick, isLastTick);
             return;
         }
-        GJBaseGameLayer::processCommands(dt);
-        uv::bot::update_input(this, dt);
+        GJBaseGameLayer::processCommands(dt, isHalfTick, isLastTick);
+        // GD 2.209 can call processCommands multiple times per frame (half ticks);
+        // only feed the bot once per rendered frame, same as before 2.209.
+        if (isLastTick) uv::bot::update_input(this, dt);
     }
 
     void update(float dt) {
