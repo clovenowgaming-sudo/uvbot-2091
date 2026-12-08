@@ -8,7 +8,34 @@
 // storage/UI even on platforms without a real GLFW window (Android/iOS);
 // gd-imgui-cocos no longer pulls this header in transitively, so include it
 // directly.
+#if defined(GEODE_IS_WINDOWS) || defined(GEODE_IS_MACOS)
 #include <GLFW/glfw3.h>
+#else
+#ifndef GLFW_PRESS
+#define GLFW_PRESS 1
+#endif
+#ifndef GLFW_KEY_C
+#define GLFW_KEY_C 67
+#endif
+#ifndef GLFW_KEY_V
+#define GLFW_KEY_V 86
+#endif
+#ifndef GLFW_KEY_7
+#define GLFW_KEY_7 55
+#endif
+#ifndef GLFW_KEY_RIGHT_SHIFT
+#define GLFW_KEY_RIGHT_SHIFT 346
+#endif
+#ifndef GLFW_MOD_SHIFT
+#define GLFW_MOD_SHIFT 0x0001
+#endif
+#ifndef GLFW_MOD_CONTROL
+#define GLFW_MOD_CONTROL 0x0002
+#endif
+#ifndef GLFW_MOD_ALT
+#define GLFW_MOD_ALT 0x0004
+#endif
+#endif
 
 #include <Geode/Geode.hpp>
 
