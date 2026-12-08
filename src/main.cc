@@ -34,7 +34,9 @@ $on_mod(Loaded) {
 
     for (auto &mod : conflict_mods) {
         geode::Mod *modobj = geode::Loader::get()->getLoadedMod(mod);
-        if (modobj && modobj->isEnabled()) uv::installed_conflict_mods.push_back(modobj->getName());
+        // getLoadedMod only returns mods that are actually loaded (i.e. enabled),
+        // so there's no separate isEnabled() check needed anymore.
+        if (modobj) uv::installed_conflict_mods.push_back(modobj->getName());
     }
 
     if (!uv::installed_conflict_mods.empty()) {

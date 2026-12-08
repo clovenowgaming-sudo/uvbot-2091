@@ -167,7 +167,7 @@ namespace uv {
             DashRingObject* m_dashRing;
             double m_slopeStartTime;
             bool m_justPlacedStreak;
-            cocos2d::CCNode* m_maybeLastGroundObject;
+            GameObject* m_maybeLastGroundObject; // was CCNode* pre-2.209, binding changed
             cocos2d::CCDictionary* m_collisionLogTop;
             cocos2d::CCDictionary* m_collisionLogBottom;
             cocos2d::CCDictionary* m_collisionLogLeft;
@@ -198,7 +198,6 @@ namespace uv {
             cocos2d::CCSprite* m_dashFireSprite;
             bool m_isBallRotating;
             bool m_unk669;
-            GameObject* m_currentSlope3;
             GameObject* m_currentSlope;
             double unk_584;
             int m_collidingWithSlopeId;
@@ -206,7 +205,6 @@ namespace uv {
             cocos2d::CCArray* m_particleSystems;
             float m_slopeAngleRadians;
             std::unordered_map<int, GJPointDouble> m_rotateObjectsRelated;
-            std::unordered_map<int, GameObject*> m_maybeRotatedObjectsMap;
             float m_rotationSpeed;
             float m_rotateSpeed;
             bool m_isRotating;
@@ -251,10 +249,6 @@ namespace uv {
             double m_lastJumpTime;
             double m_lastFlipTime;
             double m_flashTime;
-            float m_flashRelated;
-            float m_flashRelated1;
-            cocos2d::ccColor3B m_colorRelated2;
-            cocos2d::ccColor3B m_flashRelated3;
             double m_lastSpiderFlipTime;
             bool m_unkBool5;
             bool m_maybeIsVehicleGlowing;
@@ -263,7 +257,6 @@ namespace uv {
             double m_accelerationOrSpeed;
             double m_snapDistance;
             bool m_ringJumpRelated;
-            std::unordered_set<int> m_ringRelatedSet;
             GameObject* m_objectSnappedTo;
             CheckpointObject* m_pendingCheckpoint;
             int m_onFlyCheckpointTries;
@@ -303,8 +296,6 @@ namespace uv {
             double m_collidedRightMinX;
             bool m_fadeOutStreak;
             bool m_canPlaceCheckpoint;
-            cocos2d::ccColor3B m_colorRelated;
-            cocos2d::ccColor3B m_secondColorRelated;
             bool m_hasCustomGlowColor;
             cocos2d::ccColor3B m_glowColor;
             bool m_maybeIsColliding;
@@ -343,7 +334,6 @@ namespace uv {
             double m_maybeReverseAcceleration;
             float m_xVelocityRelated2;
             bool m_isDashing;
-            int m_unk9e8;
             int m_groundObjectMaterial;
             float m_vehicleSize;
             float m_playerSpeed;
@@ -372,7 +362,6 @@ namespace uv {
             bool m_unkA99;
             double m_totalTime;
             bool m_isBeingSpawnedByDualPortal;
-            float m_unkAAC;
             float m_unkAngle1;
             float m_yVelocityRelated3;
             bool m_defaultMiniIcon;
@@ -383,9 +372,6 @@ namespace uv {
             float m_unk838;
             int m_stateOnGround;
             unsigned char m_stateUnk;
-            unsigned char m_stateNoStickX;
-            unsigned char m_stateNoStickY;
-            unsigned char m_stateUnk2;
             int m_stateBoostX;
             int m_stateBoostY;
             int m_maybeStateForce2;
@@ -422,7 +408,6 @@ namespace uv {
             int m_stateForce;
             cocos2d::CCPoint m_stateForceVector;
             bool m_affectedByForces;
-            std::map<int, bool> m_jumpPadRelated;
             float m_somethingPlayerSpeedTime;
             float m_playerSpeedAC;
             bool m_fixRobotJump;

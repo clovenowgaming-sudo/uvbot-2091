@@ -53,7 +53,6 @@ namespace uv::practice_fix {
         data.m_dashFireSprite = po->m_dashFireSprite;
         data.m_isBallRotating = po->m_isBallRotating;
         data.m_unk669 = po->m_unk669;
-        data.m_currentSlope3 = po->m_currentSlope3;
         data.m_currentSlope = po->m_currentSlope;
         data.unk_584 = po->unk_584;
         data.m_collidingWithSlopeId = po->m_collidingWithSlopeId;
@@ -61,7 +60,6 @@ namespace uv::practice_fix {
         data.m_particleSystems = po->m_particleSystems;
         data.m_slopeAngleRadians = po->m_slopeAngleRadians;
         data.m_rotateObjectsRelated = po->m_rotateObjectsRelated;
-        data.m_maybeRotatedObjectsMap = po->m_maybeRotatedObjectsMap;
         data.m_rotationSpeed = po->m_rotationSpeed;
         data.m_rotateSpeed = po->m_rotateSpeed;
         data.m_isRotating = po->m_isRotating;
@@ -106,10 +104,6 @@ namespace uv::practice_fix {
         data.m_lastJumpTime = po->m_lastJumpTime;
         data.m_lastFlipTime = po->m_lastFlipTime;
         data.m_flashTime = po->m_flashTime;
-        data.m_flashRelated = po->m_flashRelated;
-        data.m_flashRelated1 = po->m_flashRelated1;
-        data.m_colorRelated2 = po->m_colorRelated2;
-        data.m_flashRelated3 = po->m_flashRelated3;
         data.m_lastSpiderFlipTime = po->m_lastSpiderFlipTime;
         data.m_unkBool5 = po->m_unkBool5;
         data.m_maybeIsVehicleGlowing = po->m_maybeIsVehicleGlowing;
@@ -118,7 +112,6 @@ namespace uv::practice_fix {
         data.m_accelerationOrSpeed = po->m_accelerationOrSpeed;
         data.m_snapDistance = po->m_snapDistance;
         data.m_ringJumpRelated = po->m_ringJumpRelated;
-        data.m_ringRelatedSet = po->m_ringRelatedSet;
         data.m_objectSnappedTo = po->m_objectSnappedTo;
         data.m_pendingCheckpoint = po->m_pendingCheckpoint;
         data.m_onFlyCheckpointTries = po->m_onFlyCheckpointTries;
@@ -158,8 +151,6 @@ namespace uv::practice_fix {
         data.m_collidedRightMinX = po->m_collidedRightMinX;
         data.m_fadeOutStreak = po->m_fadeOutStreak;
         data.m_canPlaceCheckpoint = po->m_canPlaceCheckpoint;
-        data.m_colorRelated = po->m_colorRelated;
-        data.m_secondColorRelated = po->m_secondColorRelated;
         data.m_hasCustomGlowColor = po->m_hasCustomGlowColor;
         data.m_glowColor = po->m_glowColor;
         data.m_maybeIsColliding = po->m_maybeIsColliding;
@@ -198,7 +189,6 @@ namespace uv::practice_fix {
         data.m_maybeReverseAcceleration = po->m_maybeReverseAcceleration;
         data.m_xVelocityRelated2 = po->m_xVelocityRelated2;
         data.m_isDashing = po->m_isDashing;
-        data.m_unk9e8 = po->m_unk9e8;
         data.m_groundObjectMaterial = po->m_groundObjectMaterial;
         data.m_vehicleSize = po->m_vehicleSize;
         data.m_playerSpeed = po->m_playerSpeed;
@@ -227,7 +217,6 @@ namespace uv::practice_fix {
         data.m_unkA99 = po->m_unkA99;
         data.m_totalTime = po->m_totalTime;
         data.m_isBeingSpawnedByDualPortal = po->m_isBeingSpawnedByDualPortal;
-        data.m_unkAAC = po->m_unkAAC;
         data.m_unkAngle1 = po->m_unkAngle1;
         data.m_yVelocityRelated3 = po->m_yVelocityRelated3;
         data.m_defaultMiniIcon = po->m_defaultMiniIcon;
@@ -238,9 +227,6 @@ namespace uv::practice_fix {
         data.m_unk838 = po->m_unk838;
         data.m_stateOnGround = po->m_stateOnGround;
         data.m_stateUnk = po->m_stateUnk;
-        data.m_stateNoStickX = po->m_stateNoStickX;
-        data.m_stateNoStickY = po->m_stateNoStickY;
-        data.m_stateUnk2 = po->m_stateUnk2;
         data.m_stateBoostX = po->m_stateBoostX;
         data.m_stateBoostY = po->m_stateBoostY;
         data.m_maybeStateForce2 = po->m_maybeStateForce2;
@@ -277,7 +263,6 @@ namespace uv::practice_fix {
         data.m_stateForce = po->m_stateForce;
         data.m_stateForceVector = po->m_stateForceVector;
         data.m_affectedByForces = po->m_affectedByForces;
-        data.m_jumpPadRelated = po->m_jumpPadRelated;
         data.m_somethingPlayerSpeedTime = po->m_somethingPlayerSpeedTime;
         data.m_playerSpeedAC = po->m_playerSpeedAC;
         data.m_fixRobotJump = po->m_fixRobotJump;
@@ -350,7 +335,6 @@ namespace uv::practice_fix {
         po->m_dashFireSprite = data.m_dashFireSprite;
         po->m_isBallRotating = data.m_isBallRotating;
         po->m_unk669 = data.m_unk669;
-        po->m_currentSlope3 = data.m_currentSlope3;
         po->m_currentSlope = data.m_currentSlope;
         po->unk_584 = data.unk_584;
         po->m_collidingWithSlopeId = data.m_collidingWithSlopeId;
@@ -358,7 +342,6 @@ namespace uv::practice_fix {
         po->m_particleSystems = data.m_particleSystems;
         po->m_slopeAngleRadians = data.m_slopeAngleRadians;
         po->m_rotateObjectsRelated = data.m_rotateObjectsRelated;
-        po->m_maybeRotatedObjectsMap = data.m_maybeRotatedObjectsMap;
         po->m_rotationSpeed = data.m_rotationSpeed;
         po->m_rotateSpeed = data.m_rotateSpeed;
         po->m_isRotating = data.m_isRotating;
@@ -403,10 +386,6 @@ namespace uv::practice_fix {
         po->m_lastJumpTime = data.m_lastJumpTime;
         po->m_lastFlipTime = data.m_lastFlipTime;
         po->m_flashTime = data.m_flashTime;
-        po->m_flashRelated = data.m_flashRelated;
-        po->m_flashRelated1 = data.m_flashRelated1;
-        po->m_colorRelated2 = data.m_colorRelated2;
-        po->m_flashRelated3 = data.m_flashRelated3;
         po->m_lastSpiderFlipTime = data.m_lastSpiderFlipTime;
         po->m_unkBool5 = data.m_unkBool5;
         po->m_maybeIsVehicleGlowing = data.m_maybeIsVehicleGlowing;
@@ -415,7 +394,6 @@ namespace uv::practice_fix {
         po->m_accelerationOrSpeed = data.m_accelerationOrSpeed;
         po->m_snapDistance = data.m_snapDistance;
         po->m_ringJumpRelated = data.m_ringJumpRelated;
-        po->m_ringRelatedSet = data.m_ringRelatedSet;
         po->m_objectSnappedTo = data.m_objectSnappedTo;
         po->m_pendingCheckpoint = data.m_pendingCheckpoint;
         po->m_onFlyCheckpointTries = data.m_onFlyCheckpointTries;
@@ -455,8 +433,6 @@ namespace uv::practice_fix {
         po->m_collidedRightMinX = data.m_collidedRightMinX;
         po->m_fadeOutStreak = data.m_fadeOutStreak;
         po->m_canPlaceCheckpoint = data.m_canPlaceCheckpoint;
-        po->m_colorRelated = data.m_colorRelated;
-        po->m_secondColorRelated = data.m_secondColorRelated;
         po->m_hasCustomGlowColor = data.m_hasCustomGlowColor;
         po->m_glowColor = data.m_glowColor;
         po->m_maybeIsColliding = data.m_maybeIsColliding;
@@ -495,7 +471,6 @@ namespace uv::practice_fix {
         po->m_maybeReverseAcceleration = data.m_maybeReverseAcceleration;
         po->m_xVelocityRelated2 = data.m_xVelocityRelated2;
         po->m_isDashing = data.m_isDashing;
-        po->m_unk9e8 = data.m_unk9e8;
         po->m_groundObjectMaterial = data.m_groundObjectMaterial;
         po->m_vehicleSize = data.m_vehicleSize;
         po->m_playerSpeed = data.m_playerSpeed;
@@ -524,7 +499,6 @@ namespace uv::practice_fix {
         po->m_unkA99 = data.m_unkA99;
         po->m_totalTime = data.m_totalTime;
         po->m_isBeingSpawnedByDualPortal = data.m_isBeingSpawnedByDualPortal;
-        po->m_unkAAC = data.m_unkAAC;
         po->m_unkAngle1 = data.m_unkAngle1;
         po->m_yVelocityRelated3 = data.m_yVelocityRelated3;
         po->m_defaultMiniIcon = data.m_defaultMiniIcon;
@@ -535,9 +509,6 @@ namespace uv::practice_fix {
         po->m_unk838 = data.m_unk838;
         po->m_stateOnGround = data.m_stateOnGround;
         po->m_stateUnk = data.m_stateUnk;
-        po->m_stateNoStickX = data.m_stateNoStickX;
-        po->m_stateNoStickY = data.m_stateNoStickY;
-        po->m_stateUnk2 = data.m_stateUnk2;
         po->m_stateBoostX = data.m_stateBoostX;
         po->m_stateBoostY = data.m_stateBoostY;
         po->m_maybeStateForce2 = data.m_maybeStateForce2;
@@ -574,7 +545,6 @@ namespace uv::practice_fix {
         po->m_stateForce = data.m_stateForce;
         po->m_stateForceVector = data.m_stateForceVector;
         po->m_affectedByForces = data.m_affectedByForces;
-        po->m_jumpPadRelated = data.m_jumpPadRelated;
         po->m_somethingPlayerSpeedTime = data.m_somethingPlayerSpeedTime;
         po->m_playerSpeedAC = data.m_playerSpeedAC;
         po->m_fixRobotJump = data.m_fixRobotJump;

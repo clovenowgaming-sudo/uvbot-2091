@@ -4,6 +4,12 @@
 #include <imgui.h>
 #include <misc/cpp/imgui_stdlib.h>
 
+// GLFW_KEY_*/GLFW_MOD_* are used as plain integer constants for keybind
+// storage/UI even on platforms without a real GLFW window (Android/iOS);
+// gd-imgui-cocos no longer pulls this header in transitively, so include it
+// directly.
+#include <GLFW/glfw3.h>
+
 #include <Geode/Geode.hpp>
 
 #include <Geode/modify/CCEGLView.hpp>
@@ -802,7 +808,7 @@ namespace uv::gui {
                 if (ImGui::Button(show_style_editor ? "Hide Style Editor window" : "Show Style Editor window")) show_style_editor = !show_style_editor;
 
                 ImGui::Text("Last key pressed: %d", _last_key);
-                ImGui::Text("Frame: %d", uv::bot::get_frame());
+                ImGui::Text("Frame: %llu", uv::bot::get_frame());
                 
                 ImGui::EndTabItem();
             }
@@ -812,6 +818,20 @@ namespace uv::gui {
     }
     
     void draw(void) {
+#if defined(GEODE_IS_ANDROID) || defined(GEODE_IS_IOS)
+        // No onGLFWKeyCallback hook on mobile (see the CCEGLView modify below),
+        // so there's no hotkey to open the menu with. Draw a small always-on
+        // floating toggle button instead.
+        ImGui::SetNextWindowPos(ImVec2(20.0f, 20.0f), ImGuiCond_FirstUseEver);
+        ImGui::Begin("uvBot Toggle###uvBotToggle", nullptr,
+            ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_AlwaysAutoResize);
+        if (ImGui::Button(show ? "Close uvBot" : "uvBot")) {
+            toggle_time = std::chrono::steady_clock::now();
+            show = !show;
+        }
+        ImGui::End();
+#endif
+
         bool animating = std::chrono::steady_clock::now() - toggle_time < animation_duration;
         if (!show && !animating) return;
 
@@ -850,7 +870,7 @@ namespace uv::gui {
             ImGui::Text("Conflicting mods:");
             for (auto &i : uv::installed_conflict_mods) {
                 ImGui::Bullet();
-                ImGui::Text(i.c_str());
+                ImGui::Text("%s", i.c_str());
             }
             ImGui::PopTextWrapPos();
         }
@@ -873,6 +893,12 @@ namespace uv::gui {
     }
 }
 
+// GD 2.209 reworked Geode's keybind system to integrate with RobTop's native
+// keybinds, and in the process the Android CCEGLView binding no longer has
+// onGLFWKeyCallback at all (it's desktop/GLFW-only now). So this hotkey hook
+// only compiles on Windows/Mac; Android gets an always-visible toggle button
+// in draw() instead (see below), since there's no key hook to rely on there.
+#if !defined(GEODE_IS_ANDROID) && !defined(GEODE_IS_IOS)
 class $modify(cocos2d::CCEGLView) {
     void onGLFWKeyCallback(GLFWwindow *window, int key, int scancode, int action, int mods) {
         CCEGLView::onGLFWKeyCallback(window, key, scancode, action, mods);
@@ -892,3 +918,4 @@ class $modify(cocos2d::CCEGLView) {
         }
     }
 };
+#endif
