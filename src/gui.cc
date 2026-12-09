@@ -70,6 +70,9 @@ namespace uv::gui {
     static ImVec2 mobile_menu_pos(0.0f, 0.0f);
     static ImVec2 mobile_menu_size(0.0f, 0.0f);
     static bool mobile_menu_bounds_valid = false;
+    static float mobile_titlebar_height = 32.0f;
+    static ImVec2 mobile_drag_window_pos(0.0f, 0.0f);
+    static bool mobile_drag_position_pending = false;
 #endif
 
 #if defined(GEODE_IS_ANDROID) || defined(GEODE_IS_IOS)
@@ -82,9 +85,12 @@ namespace uv::gui {
         cocos2d::CCDrawNode *circle = nullptr;
         bool touching = false;
         bool imgui_touching = false;
+        bool window_dragging = false;
         bool dragging = false;
         cocos2d::CCPoint touch_start_touch;
         cocos2d::CCPoint touch_start_button;
+        ImVec2 touch_start_imgui = ImVec2(0.0f, 0.0f);
+        ImVec2 touch_start_window = ImVec2(0.0f, 0.0f);
         // Keep the floating toggle compact on phones. Cocos coordinates are
         // scaled to the game viewport, so a smaller logical radius also scales
         // correctly on different resolutions.
@@ -129,6 +135,23 @@ namespace uv::gui {
             io.AddMouseButtonEvent(0, false);
             io.AddMousePosEvent(-FLT_MAX, -FLT_MAX);
             imgui_touching = false;
+        }
+
+        void updateWindowDragPosition(const cocos2d::CCPoint &location) {
+            ImVec2 current;
+            if (!toImGuiPosition(location, current)) return;
+
+            ImGuiIO &io = ImGui::GetIO();
+            const float maxX = std::max(0.0f, io.DisplaySize.x - mobile_menu_size.x);
+            const float maxY = std::max(0.0f, io.DisplaySize.y - mobile_titlebar_height);
+
+            mobile_drag_window_pos.x = std::max(0.0f, std::min(
+                maxX, touch_start_window.x + current.x - touch_start_imgui.x));
+
+            mobile_drag_window_pos.y = std::max(0.0f, std::min(
+                maxY, touch_start_window.y + current.y - touch_start_imgui.y));
+
+            mobile_drag_position_pending = true;
         }
 
         static MobileToggleButton* create() {
@@ -183,8 +206,20 @@ namespace uv::gui {
             // them here so Geometry Dash does not receive the same tap.
             ImVec2 imguiPos;
             if (isInsideImGuiMenu(loc, imguiPos)) {
-                imgui_touching = true;
                 touching = false;
+
+                // Manual title-bar drag avoids native mobile mouse-drag mismatch.
+                if (imguiPos.y <= mobile_menu_pos.y + mobile_titlebar_height) {
+                    window_dragging = true;
+                    imgui_touching = false;
+                    touch_start_imgui = imguiPos;
+                    touch_start_window = mobile_menu_pos;
+                    mobile_drag_window_pos = mobile_menu_pos;
+                    return true;
+                }
+
+                imgui_touching = true;
+                window_dragging = false;
                 ImGuiIO &io = ImGui::GetIO();
                 io.AddMouseSourceEvent(ImGuiMouseSource_TouchScreen);
                 io.AddMousePosEvent(imguiPos.x, imguiPos.y);
@@ -197,6 +232,12 @@ namespace uv::gui {
 
         void ccTouchMoved(cocos2d::CCTouch *touch, cocos2d::CCEvent*) {
             const cocos2d::CCPoint loc = touch->getLocation();
+
+            if (window_dragging) {
+                updateWindowDragPosition(loc);
+                return;
+            }
+
             if (imgui_touching) {
                 // Keep forwarding after the finger leaves the window so ImGui
                 // can finish button presses and title-bar/window dragging.
@@ -217,7 +258,10 @@ namespace uv::gui {
         }
 
         void ccTouchEnded(cocos2d::CCTouch *touch, cocos2d::CCEvent*) {
-            if (imgui_touching) {
+            if (window_dragging) {
+                if (touch) updateWindowDragPosition(touch->getLocation());
+                window_dragging = false;
+            } else if (imgui_touching) {
                 if (touch) sendImGuiMousePosition(touch->getLocation());
                 releaseImGuiTouch();
             } else if (touching && !dragging) {
@@ -226,6 +270,7 @@ namespace uv::gui {
             }
             touching = false;
             imgui_touching = false;
+            window_dragging = false;
             dragging = false;
         }
 
@@ -233,6 +278,7 @@ namespace uv::gui {
             if (imgui_touching) releaseImGuiTouch();
             touching = false;
             imgui_touching = false;
+            window_dragging = false;
             dragging = false;
         }
     };
@@ -1060,6 +1106,20 @@ namespace uv::gui {
         ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, ImVec2(400.0f, 200.0f));
 
         int flags = uv::bot::physic_player_1_actions.size() ? ImGuiWindowFlags_UnsavedDocument : 0;
+
+#if defined(GEODE_IS_ANDROID) || defined(GEODE_IS_IOS)
+        // Native ImGui dragging is disabled; Cocos handles title-bar movement.
+        flags |= ImGuiWindowFlags_NoMove;
+
+        if (mobile_drag_position_pending) {
+            ImGui::SetNextWindowPos(
+                mobile_drag_window_pos,
+                ImGuiCond_Always
+            );
+            mobile_drag_position_pending = false;
+        }
+#endif
+
         if (uv::bot::current_state == uv::bot::state::recording) ImGui::Begin("uvBot - Recording###uvBot", nullptr, flags);
         else if (uv::bot::current_state == uv::bot::state::playing) ImGui::Begin("uvBot - Playing###uvBot", nullptr, flags);
         else ImGui::Begin("uvBot###uvBot", nullptr, flags);
@@ -1069,7 +1129,10 @@ namespace uv::gui {
         // rectangle. The Cocos touch delegate uses it for hit-testing.
         mobile_menu_pos = ImGui::GetWindowPos();
         mobile_menu_size = ImGui::GetWindowSize();
-        mobile_menu_bounds_valid = mobile_menu_size.x > 0.0f && mobile_menu_size.y > 0.0f;
+        mobile_titlebar_height =
+            ImGui::GetFontSize() + ImGui::GetStyle().WindowPadding.y * 2.0f;
+        mobile_menu_bounds_valid =
+            mobile_menu_size.x > 0.0f && mobile_menu_size.y > 0.0f;
 #endif
 
         if (uv::installed_conflict_mods.empty()) draw_main_ui();
