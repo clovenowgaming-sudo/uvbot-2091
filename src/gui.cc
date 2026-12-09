@@ -848,17 +848,49 @@ namespace uv::gui {
     
     void draw(void) {
 #if defined(GEODE_IS_ANDROID) || defined(GEODE_IS_IOS)
-        // No onGLFWKeyCallback hook on mobile (see the CCEGLView modify below),
-        // so there's no hotkey to open the menu with. Draw a small always-on
-        // floating toggle button instead.
-        ImGui::SetNextWindowPos(ImVec2(20.0f, 20.0f), ImGuiCond_FirstUseEver);
-        ImGui::Begin("uvBot Toggle###uvBotToggle", nullptr,
-            ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_AlwaysAutoResize);
-        if (ImGui::Button(show ? "Close uvBot" : "uvBot")) {
-            toggle_time = std::chrono::steady_clock::now();
-            show = !show;
+        {
+            static ImVec2 pos(30.0f, 90.0f);
+            static bool dragging = false;
+            const float radius = 28.0f;
+
+            ImGui::SetNextWindowPos(pos, ImGuiCond_Always);
+            ImGui::SetNextWindowBgAlpha(0.0f);
+            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
+            ImGui::Begin("##uvBotToggle", nullptr,
+                ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
+                ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoBackground |
+                ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_AlwaysAutoResize |
+                ImGuiWindowFlags_NoFocusOnAppearing);
+
+            ImVec2 p0 = ImGui::GetCursorScreenPos();
+            ImVec2 center(p0.x + radius, p0.y + radius);
+
+            ImGui::InvisibleButton("##uvBotToggleBtn", ImVec2(radius * 2.0f, radius * 2.0f));
+            bool active = ImGui::IsItemActive();
+
+            if (active && ImGui::IsMouseDragging(ImGuiMouseButton_Left, 3.0f)) {
+                dragging = true;
+                pos.x += ImGui::GetIO().MouseDelta.x;
+                pos.y += ImGui::GetIO().MouseDelta.y;
+            }
+
+            if (ImGui::IsItemDeactivated()) {
+                if (!dragging) {
+                    toggle_time = std::chrono::steady_clock::now();
+                    show = !show;
+                }
+                dragging = false;
+            }
+
+            ImU32 fill = ImGui::GetColorU32(ImVec4(0.26f, 0.59f, 0.98f, active ? 0.75f : 0.5f));
+            ImU32 outline = ImGui::GetColorU32(ImVec4(1.0f, 1.0f, 1.0f, 0.5f));
+            ImDrawList *dl = ImGui::GetWindowDrawList();
+            dl->AddCircleFilled(center, radius, fill, 32);
+            dl->AddCircle(center, radius, outline, 32, 2.0f);
+
+            ImGui::End();
+            ImGui::PopStyleVar();
         }
-        ImGui::End();
 #endif
 
         bool animating = std::chrono::steady_clock::now() - toggle_time < animation_duration;
