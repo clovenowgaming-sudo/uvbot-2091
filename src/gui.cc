@@ -492,6 +492,7 @@ namespace uv::gui {
                 ImGui::EndTabItem();
             }
 
+#if !defined(GEODE_IS_ANDROID) && !defined(GEODE_IS_IOS)
             if (ImGui::BeginTabItem("Recorder")) {
                 std::error_code error;
                 if (!std::filesystem::is_regular_file(ffmpeg_path, error) || !std::filesystem::exists(ffmpeg_path, error)) {
@@ -762,6 +763,7 @@ namespace uv::gui {
                 
                 ImGui::EndTabItem();
             }
+#endif
 
             if (ImGui::BeginTabItem("Settings")) {
                 ImGui::SeparatorText("Menu Keybind");

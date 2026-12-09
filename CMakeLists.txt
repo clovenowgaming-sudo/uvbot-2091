@@ -11,6 +11,9 @@ set(CMAKE_CXX_VISIBILITY_PRESET hidden)
 project(uvBot VERSION 1.0.0)
 
 file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS src/*.cc)
+if (ANDROID OR IOS)
+    list(FILTER SOURCES EXCLUDE REGEX ".*recorder\\.cc$")
+endif()
 add_library(${PROJECT_NAME} SHARED ${SOURCES})
 
 if (NOT DEFINED ENV{GEODE_SDK})
