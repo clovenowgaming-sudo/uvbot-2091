@@ -1,13 +1,17 @@
+#include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cfloat>
 
 #include <imgui.h>
 #include <misc/cpp/imgui_stdlib.h>
 
 // GLFW_KEY_*/GLFW_MOD_* are used as plain integer constants for keybind
-// storage/UI even on platforms without a real GLFW window (Android/iOS);
-// gd-imgui-cocos no longer pulls this header in transitively, so include it
-// directly.
+// storage/UI even on platforms without a real GLFW window. On Windows/Mac
+// the real GLFW header (pulled in by gd-imgui-cocos) provides them; on
+// Android/iOS there's no GLFW at all (not even the header), so we just
+// define our own with the same values GLFW itself uses - they're only ever
+// used as stored config ints there, never passed to an actual GLFW call.
 #if defined(GEODE_IS_WINDOWS) || defined(GEODE_IS_MACOS)
 #include <GLFW/glfw3.h>
 #else
@@ -58,16 +62,74 @@ namespace uv::gui {
     static const char *last_id = nullptr;
     
     static bool show_demo = false, show_style_editor = false, pushed_colors = false, hitboxes_colors_opened = false, lm_colors_opened = false;
-    
+
 #if defined(GEODE_IS_ANDROID) || defined(GEODE_IS_IOS)
+    // Last rendered ImGui window bounds, in ImGui display coordinates.
+    // Cocos touch callbacks run outside the ImGui frame, so cache the bounds
+    // during draw() and use them to decide which touches belong to the menu.
+    static ImVec2 mobile_menu_pos(0.0f, 0.0f);
+    static ImVec2 mobile_menu_size(0.0f, 0.0f);
+    static bool mobile_menu_bounds_valid = false;
+#endif
+
+#if defined(GEODE_IS_ANDROID) || defined(GEODE_IS_IOS)
+    // ImGui's own touch hit-testing wasn't registering taps reliably for a
+    // borderless always-on overlay button, so the mobile toggle is a real
+    // cocos2d touch node instead (same system every other GD button uses,
+    // guaranteed to work), re-attached to whichever scene is currently running.
     class MobileToggleButton : public cocos2d::CCLayer {
     public:
         cocos2d::CCDrawNode *circle = nullptr;
         bool touching = false;
+        bool imgui_touching = false;
         bool dragging = false;
         cocos2d::CCPoint touch_start_touch;
         cocos2d::CCPoint touch_start_button;
-        float radius = 28.0f;
+        // Keep the floating toggle compact on phones. Cocos coordinates are
+        // scaled to the game viewport, so a smaller logical radius also scales
+        // correctly on different resolutions.
+        float radius = 16.0f;
+
+        static bool toImGuiPosition(const cocos2d::CCPoint &location, ImVec2 &out) {
+            auto *director = cocos2d::CCDirector::sharedDirector();
+            const cocos2d::CCSize win = director->getWinSize();
+            ImGuiIO &io = ImGui::GetIO();
+            if (win.width <= 0.0f || win.height <= 0.0f ||
+                io.DisplaySize.x <= 0.0f || io.DisplaySize.y <= 0.0f) {
+                return false;
+            }
+
+            // Cocos uses a bottom-left origin; ImGui uses top-left.
+            out.x = location.x * io.DisplaySize.x / win.width;
+            out.y = (win.height - location.y) * io.DisplaySize.y / win.height;
+            return true;
+        }
+
+        bool isInsideImGuiMenu(const cocos2d::CCPoint &location, ImVec2 &imguiPos) {
+            if (!show || !mobile_menu_bounds_valid || !toImGuiPosition(location, imguiPos)) return false;
+
+            const bool inside =
+                imguiPos.x >= mobile_menu_pos.x &&
+                imguiPos.y >= mobile_menu_pos.y &&
+                imguiPos.x <= mobile_menu_pos.x + mobile_menu_size.x &&
+                imguiPos.y <= mobile_menu_pos.y + mobile_menu_size.y;
+            return inside;
+        }
+
+        void sendImGuiMousePosition(const cocos2d::CCPoint &location) {
+            ImVec2 pos;
+            if (!toImGuiPosition(location, pos)) return;
+            ImGuiIO &io = ImGui::GetIO();
+            io.AddMouseSourceEvent(ImGuiMouseSource_TouchScreen);
+            io.AddMousePosEvent(pos.x, pos.y);
+        }
+
+        void releaseImGuiTouch() {
+            ImGuiIO &io = ImGui::GetIO();
+            io.AddMouseButtonEvent(0, false);
+            io.AddMousePosEvent(-FLT_MAX, -FLT_MAX);
+            imgui_touching = false;
+        }
 
         static MobileToggleButton* create() {
             auto ret = new MobileToggleButton();
@@ -83,8 +145,12 @@ namespace uv::gui {
             if (!cocos2d::CCLayer::init()) return false;
 
             circle = cocos2d::CCDrawNode::create();
+            const cocos2d::CCSize win = cocos2d::CCDirector::sharedDirector()->getWinSize();
+            radius = std::max(12.0f, std::min(16.0f, std::min(win.width, win.height) * 0.035f));
+            // This GD/Geode cocos2d fork's drawCircle is (center, radius, fillColor,
+            // borderWidth, borderColor, segments) - different from stock cocos2d-x.
             circle->drawCircle({0.0f, 0.0f}, radius, {0.26f, 0.59f, 0.98f, 0.5f}, 1.0f, {1.0f, 1.0f, 1.0f, 0.5f}, 32);
-            circle->setPosition({70.0f, cocos2d::CCDirector::sharedDirector()->getWinSize().height - 90.0f});
+            circle->setPosition({70.0f, win.height - 90.0f});
             this->addChild(circle);
 
             this->setTouchEnabled(true);
@@ -99,44 +165,80 @@ namespace uv::gui {
         }
 
         bool ccTouchBegan(cocos2d::CCTouch *touch, cocos2d::CCEvent*) {
-            cocos2d::CCPoint loc = touch->getLocation();
-            float dx = loc.x - circle->getPositionX();
-            float dy = loc.y - circle->getPositionY();
+            const cocos2d::CCPoint loc = touch->getLocation();
+            const float dx = loc.x - circle->getPositionX();
+            const float dy = loc.y - circle->getPositionY();
+
+            // The floating toggle keeps priority over the menu hit area.
             if (std::sqrt(dx * dx + dy * dy) <= radius) {
                 touching = true;
+                imgui_touching = false;
                 dragging = false;
                 touch_start_touch = loc;
                 touch_start_button = circle->getPosition();
                 return true;
             }
+
+            // Forward touches inside the ImGui window to Dear ImGui and swallow
+            // them here so Geometry Dash does not receive the same tap.
+            ImVec2 imguiPos;
+            if (isInsideImGuiMenu(loc, imguiPos)) {
+                imgui_touching = true;
+                touching = false;
+                ImGuiIO &io = ImGui::GetIO();
+                io.AddMouseSourceEvent(ImGuiMouseSource_TouchScreen);
+                io.AddMousePosEvent(imguiPos.x, imguiPos.y);
+                io.AddMouseButtonEvent(0, true);
+                return true;
+            }
+
             return false;
         }
 
         void ccTouchMoved(cocos2d::CCTouch *touch, cocos2d::CCEvent*) {
+            const cocos2d::CCPoint loc = touch->getLocation();
+            if (imgui_touching) {
+                // Keep forwarding after the finger leaves the window so ImGui
+                // can finish button presses and title-bar/window dragging.
+                sendImGuiMousePosition(loc);
+                return;
+            }
+
             if (!touching) return;
-            cocos2d::CCPoint loc = touch->getLocation();
-            float dx = loc.x - touch_start_touch.x;
-            float dy = loc.y - touch_start_touch.y;
+            const float dx = loc.x - touch_start_touch.x;
+            const float dy = loc.y - touch_start_touch.y;
             if (std::sqrt(dx * dx + dy * dy) > 6.0f) dragging = true;
-            if (dragging) circle->setPosition({touch_start_button.x + dx, touch_start_button.y + dy});
+            if (dragging) {
+                const cocos2d::CCSize win = cocos2d::CCDirector::sharedDirector()->getWinSize();
+                const float x = std::max(radius, std::min(win.width - radius, touch_start_button.x + dx));
+                const float y = std::max(radius, std::min(win.height - radius, touch_start_button.y + dy));
+                circle->setPosition({x, y});
+            }
         }
 
-        void ccTouchEnded(cocos2d::CCTouch*, cocos2d::CCEvent*) {
-            if (touching && !dragging) {
+        void ccTouchEnded(cocos2d::CCTouch *touch, cocos2d::CCEvent*) {
+            if (imgui_touching) {
+                if (touch) sendImGuiMousePosition(touch->getLocation());
+                releaseImGuiTouch();
+            } else if (touching && !dragging) {
                 toggle_time = std::chrono::steady_clock::now();
                 show = !show;
             }
             touching = false;
+            imgui_touching = false;
             dragging = false;
         }
 
         void ccTouchCancelled(cocos2d::CCTouch*, cocos2d::CCEvent*) {
+            if (imgui_touching) releaseImGuiTouch();
             touching = false;
+            imgui_touching = false;
             dragging = false;
         }
     };
 #endif
-        static std::string macro_name, video_name, audio_name;
+    
+    static std::string macro_name, video_name, audio_name;
     
     static std::string merge_video_name, merge_audio_name, merge_output_name;
     static std::string merge_video_path, merge_audio_path, merge_output_path;
@@ -572,6 +674,9 @@ namespace uv::gui {
                 ImGui::EndTabItem();
             }
 
+            // Recording spawns ffmpeg.exe as a subprocess (Windows-only, via
+            // ext/subprocess.hpp which pulls in Windows.h) - there's no
+            // equivalent on Android, so the whole tab is desktop-only.
 #if !defined(GEODE_IS_ANDROID) && !defined(GEODE_IS_IOS)
             if (ImGui::BeginTabItem("Recorder")) {
                 std::error_code error;
@@ -927,6 +1032,7 @@ namespace uv::gui {
     }
     
     void draw(void) {
+
         bool animating = std::chrono::steady_clock::now() - toggle_time < animation_duration;
         if (!show && !animating) return;
 
@@ -957,6 +1063,14 @@ namespace uv::gui {
         if (uv::bot::current_state == uv::bot::state::recording) ImGui::Begin("uvBot - Recording###uvBot", nullptr, flags);
         else if (uv::bot::current_state == uv::bot::state::playing) ImGui::Begin("uvBot - Playing###uvBot", nullptr, flags);
         else ImGui::Begin("uvBot###uvBot", nullptr, flags);
+
+#if defined(GEODE_IS_ANDROID) || defined(GEODE_IS_IOS)
+        // Cache this after Begin(), once ImGui has calculated the actual window
+        // rectangle. The Cocos touch delegate uses it for hit-testing.
+        mobile_menu_pos = ImGui::GetWindowPos();
+        mobile_menu_size = ImGui::GetWindowSize();
+        mobile_menu_bounds_valid = mobile_menu_size.x > 0.0f && mobile_menu_size.y > 0.0f;
+#endif
 
         if (uv::installed_conflict_mods.empty()) draw_main_ui();
         else {

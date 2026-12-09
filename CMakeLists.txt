@@ -12,6 +12,9 @@ project(uvBot VERSION 1.0.0)
 
 file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS src/*.cc)
 if (ANDROID OR IOS)
+    # recorder.cc spawns ffmpeg.exe as a subprocess via ext/subprocess.hpp,
+    # which pulls in Windows.h unconditionally - desktop-only, no equivalent
+    # on mobile, and the Recorder UI tab in gui.cc is already gated out there.
     list(FILTER SOURCES EXCLUDE REGEX ".*recorder\\.cc$")
 endif()
 add_library(${PROJECT_NAME} SHARED ${SOURCES})

@@ -592,6 +592,14 @@ class $modify(PlayerObject) {
 };
 
 namespace uv::practice_fix {
+    // Geode v6's bindings for 2.2091 added CheckpointObject::m_effectManagerState
+    // (an EffectManagerState, embedded by value). Hooking any virtual method of
+    // CheckpointObject (like init()) makes Geode construct a dummy zero-inited
+    // instance to find the vtable address, and that crashes inside
+    // EffectManagerState's constructor. So instead of extending CheckpointObject
+    // with $modify, we hook PlayLayer::createCheckpoint() (not virtual, safe)
+    // and keep the snapshot in a plain side map keyed by the CheckpointObject
+    // pointer. Cleared on every resetLevel so it can't grow across attempts.
     struct checkpoint_pair {
         checkpoint_data p1, p2;
     };
