@@ -83,8 +83,7 @@ namespace uv::gui {
             if (!cocos2d::CCLayer::init()) return false;
 
             circle = cocos2d::CCDrawNode::create();
-            circle->drawDot({0.0f, 0.0f}, radius, {0.26f, 0.59f, 0.98f, 0.5f});
-            circle->drawCircle({0.0f, 0.0f}, radius, 0.0f, 32, false, 1.0f, 1.0f, {1.0f, 1.0f, 1.0f, 0.5f});
+            circle->drawCircle({0.0f, 0.0f}, radius, {0.26f, 0.59f, 0.98f, 0.5f}, 1.0f, {1.0f, 1.0f, 1.0f, 0.5f}, 32);
             circle->setPosition({70.0f, cocos2d::CCDirector::sharedDirector()->getWinSize().height - 90.0f});
             this->addChild(circle);
 
