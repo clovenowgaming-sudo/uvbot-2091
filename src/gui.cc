@@ -40,6 +40,9 @@
 #include <Geode/Geode.hpp>
 
 #include <Geode/modify/CCEGLView.hpp>
+#if defined(GEODE_IS_ANDROID) || defined(GEODE_IS_IOS)
+#include <Geode/modify/CCDirector.hpp>
+#endif
 
 #include "key_to_string.hh"
 
@@ -56,7 +59,85 @@ namespace uv::gui {
     
     static bool show_demo = false, show_style_editor = false, pushed_colors = false, hitboxes_colors_opened = false, lm_colors_opened = false;
     
-    static std::string macro_name, video_name, audio_name;
+#if defined(GEODE_IS_ANDROID) || defined(GEODE_IS_IOS)
+    class MobileToggleButton : public cocos2d::CCLayer {
+    public:
+        cocos2d::CCDrawNode *circle = nullptr;
+        bool touching = false;
+        bool dragging = false;
+        cocos2d::CCPoint touch_start_touch;
+        cocos2d::CCPoint touch_start_button;
+        float radius = 28.0f;
+
+        static MobileToggleButton* create() {
+            auto ret = new MobileToggleButton();
+            if (ret && ret->init()) {
+                ret->autorelease();
+                return ret;
+            }
+            delete ret;
+            return nullptr;
+        }
+
+        bool init() {
+            if (!cocos2d::CCLayer::init()) return false;
+
+            circle = cocos2d::CCDrawNode::create();
+            circle->drawDot({0.0f, 0.0f}, radius, {0.26f, 0.59f, 0.98f, 0.5f});
+            circle->drawCircle({0.0f, 0.0f}, radius, 0.0f, 32, false, 1.0f, 1.0f, {1.0f, 1.0f, 1.0f, 0.5f});
+            circle->setPosition({70.0f, cocos2d::CCDirector::sharedDirector()->getWinSize().height - 90.0f});
+            this->addChild(circle);
+
+            this->setTouchEnabled(true);
+            cocos2d::CCDirector::sharedDirector()->getTouchDispatcher()->addTargetedDelegate(this, -1000, true);
+
+            return true;
+        }
+
+        void onExit() {
+            cocos2d::CCDirector::sharedDirector()->getTouchDispatcher()->removeDelegate(this);
+            cocos2d::CCLayer::onExit();
+        }
+
+        bool ccTouchBegan(cocos2d::CCTouch *touch, cocos2d::CCEvent*) {
+            cocos2d::CCPoint loc = touch->getLocation();
+            float dx = loc.x - circle->getPositionX();
+            float dy = loc.y - circle->getPositionY();
+            if (std::sqrt(dx * dx + dy * dy) <= radius) {
+                touching = true;
+                dragging = false;
+                touch_start_touch = loc;
+                touch_start_button = circle->getPosition();
+                return true;
+            }
+            return false;
+        }
+
+        void ccTouchMoved(cocos2d::CCTouch *touch, cocos2d::CCEvent*) {
+            if (!touching) return;
+            cocos2d::CCPoint loc = touch->getLocation();
+            float dx = loc.x - touch_start_touch.x;
+            float dy = loc.y - touch_start_touch.y;
+            if (std::sqrt(dx * dx + dy * dy) > 6.0f) dragging = true;
+            if (dragging) circle->setPosition({touch_start_button.x + dx, touch_start_button.y + dy});
+        }
+
+        void ccTouchEnded(cocos2d::CCTouch*, cocos2d::CCEvent*) {
+            if (touching && !dragging) {
+                toggle_time = std::chrono::steady_clock::now();
+                show = !show;
+            }
+            touching = false;
+            dragging = false;
+        }
+
+        void ccTouchCancelled(cocos2d::CCTouch*, cocos2d::CCEvent*) {
+            touching = false;
+            dragging = false;
+        }
+    };
+#endif
+        static std::string macro_name, video_name, audio_name;
     
     static std::string merge_video_name, merge_audio_name, merge_output_name;
     static std::string merge_video_path, merge_audio_path, merge_output_path;
@@ -847,52 +928,6 @@ namespace uv::gui {
     }
     
     void draw(void) {
-#if defined(GEODE_IS_ANDROID) || defined(GEODE_IS_IOS)
-        {
-            static ImVec2 pos(30.0f, 90.0f);
-            static bool dragging = false;
-            const float radius = 28.0f;
-
-            ImGui::SetNextWindowPos(pos, ImGuiCond_Always);
-            ImGui::SetNextWindowBgAlpha(0.0f);
-            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
-            ImGui::Begin("##uvBotToggle", nullptr,
-                ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
-                ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoBackground |
-                ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_AlwaysAutoResize |
-                ImGuiWindowFlags_NoFocusOnAppearing);
-
-            ImVec2 p0 = ImGui::GetCursorScreenPos();
-            ImVec2 center(p0.x + radius, p0.y + radius);
-
-            ImGui::InvisibleButton("##uvBotToggleBtn", ImVec2(radius * 2.0f, radius * 2.0f));
-            bool active = ImGui::IsItemActive();
-
-            if (active && ImGui::IsMouseDragging(ImGuiMouseButton_Left, 3.0f)) {
-                dragging = true;
-                pos.x += ImGui::GetIO().MouseDelta.x;
-                pos.y += ImGui::GetIO().MouseDelta.y;
-            }
-
-            if (ImGui::IsItemDeactivated()) {
-                if (!dragging) {
-                    toggle_time = std::chrono::steady_clock::now();
-                    show = !show;
-                }
-                dragging = false;
-            }
-
-            ImU32 fill = ImGui::GetColorU32(ImVec4(0.26f, 0.59f, 0.98f, active ? 0.75f : 0.5f));
-            ImU32 outline = ImGui::GetColorU32(ImVec4(1.0f, 1.0f, 1.0f, 0.5f));
-            ImDrawList *dl = ImGui::GetWindowDrawList();
-            dl->AddCircleFilled(center, radius, fill, 32);
-            dl->AddCircle(center, radius, outline, 32, 2.0f);
-
-            ImGui::End();
-            ImGui::PopStyleVar();
-        }
-#endif
-
         bool animating = std::chrono::steady_clock::now() - toggle_time < animation_duration;
         if (!show && !animating) return;
 
@@ -976,6 +1011,24 @@ class $modify(cocos2d::CCEGLView) {
             
             uv::gui::_last_key = key;
             uv::gui::key = key;
+        }
+    }
+};
+#endif
+
+#if defined(GEODE_IS_ANDROID) || defined(GEODE_IS_IOS)
+class $modify(cocos2d::CCDirector) {
+    void drawScene() {
+        CCDirector::drawScene();
+
+        static uv::gui::MobileToggleButton *overlay = nullptr;
+        static cocos2d::CCScene *attached_to = nullptr;
+
+        cocos2d::CCScene *scene = this->getRunningScene();
+        if (scene && scene != attached_to) {
+            overlay = uv::gui::MobileToggleButton::create();
+            if (overlay) scene->addChild(overlay, 1000000);
+            attached_to = scene;
         }
     }
 };
